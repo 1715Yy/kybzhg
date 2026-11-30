@@ -113,51 +113,6 @@ EOF
 }
 
 EOF
-    if [[ "$DASHBOARD_VERSION" =~ 0\.[0-9]{1,2}\.[0-9]{1,2}$ ]]; then
-      if [ -n "$UUID" ] && [ "$UUID" != "0" ]; then
-        cat >> $WORK_DIR/Caddyfile << EOF
-:$PRO_PORT {
-    reverse_proxy /vls* {
-        to localhost:8002
-    }
-
-    reverse_proxy /vms* {
-        to localhost:8001
-    }
-
-    reverse_proxy {
-        to localhost:$WEB_PORT
-    }
-}
-EOF
-      fi
-    else
-      if [ -n "$UUID" ] && [ "$UUID" != "0" ]; then
-        cat >> $WORK_DIR/Caddyfile << EOF
-:$PRO_PORT {
-    reverse_proxy /vls* {
-        to localhost:8002
-    }
-
-    reverse_proxy /vms* {
-        to localhost:8001
-    }
-    
-    reverse_proxy {
-        to localhost:$GRPC_PORT
-    }
-}
-EOF
-      else
-        cat >> $WORK_DIR/Caddyfile << EOF
-:$PRO_PORT {
-    reverse_proxy {
-        to localhost:$GRPC_PORT
-    }
-}
-EOF
-      fi
-    fi
   fi
   
   # 下载需要的应用
@@ -236,7 +191,7 @@ tls: true
 tsdb:
   data_path: data/tsdb
   max_memory_mb: 177
-  retention_days: 2
+  retention_days: 1
   write_buffer_size: 256
 memory:
   go_mem_limit_mb: 344
@@ -440,14 +395,8 @@ EOF
   # ! grep -q "cleanup_old_backups.sh" /etc/crontab && [ -s $WORK_DIR/cleanup_old_backups.sh ] && echo "30 4 * * * root bash $WORK_DIR/cleanup_old_backups.sh" >> /etc/crontab
   service cron restart
 
-if [ -n "$UUID" ] && [ "$UUID" != "0" ]; then
-  # 启动xxxry
-  wget -qO- https://github.com/dsadsadsss/d/releases/download/sd/kano-6-amd-w > $WORK_DIR/webapp
-  chmod 777 $WORK_DIR/webapp
-  WEB_RUN="$WORK_DIR/webapp"
-fi
 if [[ "$DASHBOARD_VERSION" =~ 0\.[0-9]{1,2}\.[0-9]{1,2}$ ]]; then
-   AG_RUN="$WORK_DIR/nezha-agent -s localhost:$GRPC_PORT -p $LOCAL_TOKEN --disable-auto-update --disable-force-update"
+   AG_RUN="$WORK_DIR/nezha-agent -s localhost:$GRPC_PORT -p $LOCAL_TOKEN --disable-auto-update --disable-force-update --skip-procs"
 else
    AG_RUN="$WORK_DIR/nezha-agent -c $WORK_DIR/data/config.yml"
 fi
@@ -486,52 +435,6 @@ autorestart=true
 stderr_logfile=/dev/null
 stdout_logfile=/dev/null
 EOF
-if [ -n "$UUID" ] && [ "$UUID" != "0" ]; then
-    cat >> /etc/supervisor/conf.d/damon.conf << EOF
-
-[program:webapp]
-command=$WEB_RUN
-autostart=true
-autorestart=true
-stderr_logfile=/dev/null
-stdout_logfile=/dev/null
-EOF
-get_country_code() {
-    country_code="UN"
-    urls=("http://ipinfo.io/country" "https://ifconfig.co/country" "https://ipapi.co/country")
-
-    for url in "${urls[@]}"; do
-        if [ "$download_tool" = "curl" ]; then
-            country_code=$(curl -s "$url")
-        else
-            country_code=$(wget -qO- "$url")
-        fi
-
-        if [ -n "$country_code" ] && [ ${#country_code} -eq 2 ]; then
-            break
-        fi
-    done
-
-    echo "     国家:    $country_code"
-}
-get_country_code
-XIEYI='vl'
-XIEYI2='vm'
-CF_IP=${CF_IP:-'ip.sb'}
-SUB_NAME=${SUB_NAME:-'nezha'}
-up_url="${XIEYI}ess://${UUID}@${CF_IP}:443?path=%2F${XIEYI}s%3Fed%3D2048&security=tls&encryption=none&host=${ARGO_DOMAIN}&type=ws&sni=${ARGO_DOMAIN}#${country_code}-${SUB_NAME}-${XIEYI}"
-VM_SS="{ \"v\": \"2\", \"ps\": \"${country_code}-${SUB_NAME}-${XIEYI2}\", \"add\": \"${CF_IP}\", \"port\": \"443\", \"id\": \"${UUID}\", \"aid\": \"0\", \"scy\": \"none\", \"net\": \"ws\", \"type\": \"none\", \"host\": \"${ARGO_DOMAIN}\", \"path\": \"/vms?ed=2048\", \"tls\": \"tls\", \"sni\": \"${ARGO_DOMAIN}\", \"alpn\": \"\", \"fp\": \"randomized\", \"allowlnsecure\": \"flase\"}"
-if command -v base64 >/dev/null 2>&1; then
-  vm_url="${XIEYI2}ess://$(echo -n "$VM_SS" | base64 -w 0)"
-fi
-x_url="${up_url}\n${vm_url}"
-encoded_url=$(echo -e "${x_url}\n${up_url2}" | base64 -w 0)
-echo "============  <节点信息:>  ========  "
-echo "  "
-echo "$encoded_url"
-echo "  "
-echo "=============================="
-fi
   # 赋执行权给 sh 及所有应用
   chmod +x $WORK_DIR/{cloudflared,app,nezha-agent,*.sh}
 
