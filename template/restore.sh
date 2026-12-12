@@ -168,14 +168,23 @@ if [ -e $TEMP_DIR/backup.tar.gz ]; then
   #   存的时序历史 data/tsdb —— 它不在备份包内 (backup.sh 排除了), 上面的 cp -rf 只覆盖不删除,
   #   重排后 ID 换了主人, 不清就会把 A 机的历史曲线画在 B 机身上。
   #   只检测本次下载的包 (TEMP_DIR), 所以不会因为工作目录残留旧标记而误删。
+  FIXIDS_RENUMBERED=
   if [ -f "${TEMP_DIR}/${FILE_PATH}data/fixids-renumbered.json" ]; then
     info "\n 检测到 ID 重排标记, 清理按旧 ID 存的 tsdb 历史 \n"
     cat "${TEMP_DIR}/${FILE_PATH}data/fixids-renumbered.json"
     rm -rf "${WORK_DIR}/data/tsdb"
+    FIXIDS_RENUMBERED=1
   fi
 
   # 复制临时文件到正式的工作文件夹
   cp -rf ${TEMP_DIR}/${FILE_PATH}data/* ${WORK_DIR}/data/
+
+  # [add 2026-12-12] 交接标记只用于本次还原, 用完即删。
+  #   否则它会留在容器 data/ 里, 被 backup.sh 的 "tar --exclude=data/tsdb -cf - data/"
+  #   打进下一个普通备份包, 之后每次还原都会被误判成"重排包"而白清一次 tsdb 历史。
+  if [ "$FIXIDS_RENUMBERED" = "1" ]; then
+    rm -f "${WORK_DIR}/data/fixids-renumbered.json"
+  fi
   [ -d ${TEMP_DIR}/${FILE_PATH}resource ] && cp -rf ${TEMP_DIR}/${FILE_PATH}resource ${WORK_DIR}
   rm -rf ${TEMP_DIR}
 
