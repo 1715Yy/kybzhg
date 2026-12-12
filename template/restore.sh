@@ -164,6 +164,16 @@ if [ -e $TEMP_DIR/backup.tar.gz ]; then
     fi
   fi
 
+  # [add 2026-12-12] 若备份包由 fixids 重排生成 (带交接标记), 必须清掉容器里按旧 server_id
+  #   存的时序历史 data/tsdb —— 它不在备份包内 (backup.sh 排除了), 上面的 cp -rf 只覆盖不删除,
+  #   重排后 ID 换了主人, 不清就会把 A 机的历史曲线画在 B 机身上。
+  #   只检测本次下载的包 (TEMP_DIR), 所以不会因为工作目录残留旧标记而误删。
+  if [ -f "${TEMP_DIR}/${FILE_PATH}data/fixids-renumbered.json" ]; then
+    info "\n 检测到 ID 重排标记, 清理按旧 ID 存的 tsdb 历史 \n"
+    cat "${TEMP_DIR}/${FILE_PATH}data/fixids-renumbered.json"
+    rm -rf "${WORK_DIR}/data/tsdb"
+  fi
+
   # 复制临时文件到正式的工作文件夹
   cp -rf ${TEMP_DIR}/${FILE_PATH}data/* ${WORK_DIR}/data/
   [ -d ${TEMP_DIR}/${FILE_PATH}resource ] && cp -rf ${TEMP_DIR}/${FILE_PATH}resource ${WORK_DIR}
