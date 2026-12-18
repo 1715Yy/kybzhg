@@ -281,6 +281,7 @@ dashboard_variables() {
 # 询问版本自动后台下载
   [ -z "$DASHBOARD_VERSION" ] && reading "\n (1/14) $(text 40) " DASHBOARD_VERSION
   if [ -z "$DASHBOARD_VERSION" ]; then
+    DASHBOARD_VERSION=2.12.2
     { wget -qO $TEMP_DIR/dashboard.zip ${GH_PROXY}https://github.com/nezhahq/nezha/releases/download/v2.12.2/dashboard-linux-$ARCH.zip >/dev/null 2>&1; }&
   elif [[ "$DASHBOARD_VERSION" =~ [0-1]{1}\.[0-9]{1,2}\.[0-9]{1,2}$ ]]; then
     DASHBOARD_LATEST=$(sed 's/[A-Za-z]//; s/^/v&/' <<< "$DASHBOARD_VERSION")
