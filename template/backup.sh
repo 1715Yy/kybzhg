@@ -13,7 +13,7 @@ ARCH=
 WORK_DIR=
 DAYS=5
 IS_DOCKER=
-DASHBOARD_VERSION=
+DASHBOARD_VERSION=2.12.2
 
 ########
 
@@ -67,7 +67,7 @@ touch $(awk -F '=' '/NO_ACTION_FLAG/{print $2; exit}' $WORK_DIR/restore.sh)1
 if [ -z "$DASHBOARD_VERSION" ]; then
   cd $WORK_DIR
   DASHBOARD_NOW=$(./app -v)
-  DASHBOARD_LATEST=$(wget -qO- https://api.github.com/repos/nezhahq/nezha/releases/latest | awk -F '"' '/tag_name/{print $4}')
+  DASHBOARD_LATEST=v2.12.2  # 面板钉版，不查官方latest；隔月人工改
   [ "v${DASHBOARD_NOW}" != "$DASHBOARD_LATEST" ] && DASHBOARD_UPDATE=true
 elif [[ "$DASHBOARD_VERSION" =~ [0-9]{1}\.[0-9]{1,2}\.[0-9]{1,2}$ ]]; then
   cd $WORK_DIR
