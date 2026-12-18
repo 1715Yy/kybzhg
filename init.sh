@@ -13,7 +13,6 @@ if [ ! -s /etc/supervisor/conf.d/damon.conf ]; then
   BACKUP_NUM= ${BACKUP_NUM:-'5'}
   CADDY_HTTP_PORT=2052
   WORK_DIR=/dashboard
-  DASHBOARD_VERSION=${DASHBOARD_VERSION:-2.12.2}  # 面板钉版(不带v)，隔月人工改；探针agent保持latest
 
   # 如不分离备份的 github 账户，默认与哪吒登陆的 github 账户一致
   GH_BACKUP_USER=${GH_BACKUP_USER:-$GH_USER}
@@ -140,7 +139,7 @@ EOF
       DASHBOARD_LATEST=$(sed 's/v//; s/^/v&/' <<< "$DASHBOARD_VERSION")
       wget -O /tmp/dashboard.zip ${GH_PROXY}https://github.com/nezhahq/nezha/releases/download/$DASHBOARD_LATEST/dashboard-linux-$ARCH.zip
     else
-      wget -O /tmp/dashboard.zip ${GH_PROXY}https://github.com/nezhahq/nezha/releases/download/v2.12.2/dashboard-linux-$ARCH.zip
+      wget -O /tmp/dashboard.zip ${GH_PROXY}https://github.com/nezhahq/nezha/releases/latest/download/dashboard-linux-$ARCH.zip
     fi
     if [ -z "$AGENT_VERSION" ]; then
       wget -O $WORK_DIR/nezha-agent.zip ${GH_PROXY}https://github.com/nezhahq/agent/releases/latest/download/nezha-agent_linux_$ARCH.zip
