@@ -13,6 +13,7 @@ if [ ! -s /etc/supervisor/conf.d/damon.conf ]; then
   BACKUP_NUM= ${BACKUP_NUM:-'5'}
   CADDY_HTTP_PORT=2052
   WORK_DIR=/dashboard
+  DASHBOARD_VERSION=${DASHBOARD_VERSION:-2.12.2}  # 面板钉版(不带v)，隔月人工改；探针agent保持latest
 
   # 如不分离备份的 github 账户，默认与哪吒登陆的 github 账户一致
   GH_BACKUP_USER=${GH_BACKUP_USER:-$GH_USER}
