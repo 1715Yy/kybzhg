@@ -36,8 +36,11 @@ if grep -q 'NZ_DB_MAINTENANCE_LOCK_HELD' "$WORK_DIR/backup.sh" 2>/dev/null && \
     if wget -qO "$SESSION_TMP" "${GH_PROXY}https://raw.githubusercontent.com/1715Yy/kybzhg/main/template/clear_online_sessions.sh" && \
        [ -s "$SESSION_TMP" ] && bash -n "$SESSION_TMP"; then
       chmod 700 "$SESSION_TMP" && mv -f "$SESSION_TMP" "$WORK_DIR/clear_online_sessions.sh"
+      if [ -w /etc/crontab ]; then
+        sed -i '\|# nezha-online-sessions-cleanup$|s@^\*/5 \* \* \* \* root bash @0 3 * * * root bash @' /etc/crontab
+      fi
       if [ -s "$WORK_DIR/clear_online_sessions.sh" ] && [ -w /etc/crontab ] && ! grep -Fq '# nezha-online-sessions-cleanup' /etc/crontab; then
-        echo "*/5 * * * * root bash $WORK_DIR/clear_online_sessions.sh --scheduled >> $WORK_DIR/online_sessions_cleanup.log 2>&1 # nezha-online-sessions-cleanup" >> /etc/crontab
+        echo "0 3 * * * root bash $WORK_DIR/clear_online_sessions.sh --scheduled >> $WORK_DIR/online_sessions_cleanup.log 2>&1 # nezha-online-sessions-cleanup" >> /etc/crontab
       fi
     else
       rm -f "$SESSION_TMP"
