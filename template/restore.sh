@@ -14,6 +14,14 @@ IS_DOCKER=
 
 ########
 
+# Serialize database operations with restore, backup and session cleanup.
+if [ "${NZ_DB_MAINTENANCE_LOCK_HELD:-}" != 1 ]; then
+  command -v flock >/dev/null || { echo "flock unavailable; abort database operation" >&2; exit 1; }
+  export NZ_DB_MAINTENANCE_LOCK_HELD=1
+  exec flock -n -E 75 "${WORK_DIR}/.database-maintenance.lock" bash "$0" "$@"
+fi
+
+
 # version: 2024.04.02
 
 trap "rm -rf $TEMP_DIR; echo -e '\n' ;exit" INT QUIT TERM EXIT

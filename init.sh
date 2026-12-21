@@ -410,6 +410,24 @@ EOF
   # [modify 2026-07-11] 取消 4:30 cleanup cron (因为取消了自动备份,cleanup 由 backup.sh 内部调用即可)
   # 如需恢复自动 cleanup,取消下面这行注释
   # ! grep -q "cleanup_old_backups.sh" /etc/crontab && [ -s $WORK_DIR/cleanup_old_backups.sh ] && echo "30 4 * * * root bash $WORK_DIR/cleanup_old_backups.sh" >> /etc/crontab
+  # Install daily session cleanup only after both database scripts use the shared lock.
+  if grep -q 'NZ_DB_MAINTENANCE_LOCK_HELD' "$WORK_DIR/backup.sh" 2>/dev/null && \
+     grep -q 'NZ_DB_MAINTENANCE_LOCK_HELD' "$WORK_DIR/restore.sh" 2>/dev/null; then
+    SESSION_TMP=$(mktemp "$WORK_DIR/.clear-sessions.XXXXXX") || SESSION_TMP=
+    if [ -n "$SESSION_TMP" ]; then
+      if wget -qO "$SESSION_TMP" "${GH_PROXY}https://raw.githubusercontent.com/1715Yy/kybzhg/main/template/clear_online_sessions.sh" && \
+         [ -s "$SESSION_TMP" ] && bash -n "$SESSION_TMP"; then
+        chmod 700 "$SESSION_TMP" && mv -f "$SESSION_TMP" "$WORK_DIR/clear_online_sessions.sh"
+        if [ -s "$WORK_DIR/clear_online_sessions.sh" ] && [ -w /etc/crontab ] && ! grep -Fq '# nezha-online-sessions-cleanup' /etc/crontab; then
+          echo "*/5 * * * * root bash $WORK_DIR/clear_online_sessions.sh --scheduled >> $WORK_DIR/online_sessions_cleanup.log 2>&1 # nezha-online-sessions-cleanup" >> /etc/crontab
+        fi
+      else
+        rm -f "$SESSION_TMP"
+        echo "Session cleanup download failed; existing version unchanged" >&2
+      fi
+    fi
+  fi
+
   service cron restart
 
 if [[ "$DASHBOARD_VERSION" =~ 0\.[0-9]{1,2}\.[0-9]{1,2}$ ]]; then

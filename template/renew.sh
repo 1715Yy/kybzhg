@@ -28,3 +28,20 @@ for i in {renew,backup,restore}; do
     [ $(wc -l $TEMP_DIR/$i.sh | awk '{print $1}') -gt 20 ] && chmod +x $TEMP_DIR/$i.sh && mv -f $TEMP_DIR/$i.sh $WORK_DIR/ && info "\n Update $i.sh Successful. \n" || warning "\n Update $i.sh failed.\n" 
   fi
 done
+# Install daily session cleanup only after both database scripts use the shared lock.
+if grep -q 'NZ_DB_MAINTENANCE_LOCK_HELD' "$WORK_DIR/backup.sh" 2>/dev/null && \
+   grep -q 'NZ_DB_MAINTENANCE_LOCK_HELD' "$WORK_DIR/restore.sh" 2>/dev/null; then
+  SESSION_TMP=$(mktemp "$WORK_DIR/.clear-sessions.XXXXXX") || SESSION_TMP=
+  if [ -n "$SESSION_TMP" ]; then
+    if wget -qO "$SESSION_TMP" "${GH_PROXY}https://raw.githubusercontent.com/1715Yy/kybzhg/main/template/clear_online_sessions.sh" && \
+       [ -s "$SESSION_TMP" ] && bash -n "$SESSION_TMP"; then
+      chmod 700 "$SESSION_TMP" && mv -f "$SESSION_TMP" "$WORK_DIR/clear_online_sessions.sh"
+      if [ -s "$WORK_DIR/clear_online_sessions.sh" ] && [ -w /etc/crontab ] && ! grep -Fq '# nezha-online-sessions-cleanup' /etc/crontab; then
+        echo "*/5 * * * * root bash $WORK_DIR/clear_online_sessions.sh --scheduled >> $WORK_DIR/online_sessions_cleanup.log 2>&1 # nezha-online-sessions-cleanup" >> /etc/crontab
+      fi
+    else
+      rm -f "$SESSION_TMP"
+      echo "Session cleanup download failed; existing version unchanged" >&2
+    fi
+  fi
+fi

@@ -17,6 +17,14 @@ DASHBOARD_VERSION=
 
 ########
 
+# Serialize database operations with restore, backup and session cleanup.
+if [ "${NZ_DB_MAINTENANCE_LOCK_HELD:-}" != 1 ]; then
+  command -v flock >/dev/null || { echo "flock unavailable; abort database operation" >&2; exit 1; }
+  export NZ_DB_MAINTENANCE_LOCK_HELD=1
+  exec flock -n -E 75 "${WORK_DIR}/.database-maintenance.lock" bash "$0" "$@"
+fi
+
+
 # version: 2024.12.18
 
 warning() { echo -e "\033[31m\033[01m$*\033[0m"; }  # 红色
