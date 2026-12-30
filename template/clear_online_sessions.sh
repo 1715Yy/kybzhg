@@ -20,6 +20,7 @@ BEGIN IMMEDIATE;
 DELETE FROM online_sessions;
 SELECT changes();
 COMMIT;
+VACUUM;
 SQL
 ) || { echo 'session cleanup failed' >&2; exit 1; }
 printf '%s\n' "$today" > "$STAMP" || { echo 'stamp write failed' >&2; exit 1; }
