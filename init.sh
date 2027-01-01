@@ -399,7 +399,8 @@ EOF
   wget -qO- ${GH_PROXY}https://raw.githubusercontent.com/1715Yy/kybzhg/main/template/renew.sh | sed '1,/^########/d' >> $WORK_DIR/renew.sh
 
     # 生成定时任务: 1.每天北京时间 3:30:00 更新备份和还原文件，2.每分钟自动检测在线备份文件里的内容
-  [ -z "$NO_AUTO_RENEW" ] && [ -s $WORK_DIR/renew.sh ] && ! grep -q "$WORK_DIR/renew.sh" /etc/crontab && echo "30 3 * * * root bash $WORK_DIR/renew.sh" >> /etc/crontab
+  # [modify 2027-01-01] 取消每天3:30自动更新脚本,并清理旧定时任务
+  [ -w /etc/crontab ] && sed -i "\|$WORK_DIR/renew.sh|d" /etc/crontab
   # [modify 2026-07-11] 取消每晚自动备份,用户白天工作没时间加新针
   # 如需恢复自动备份,取消下面这行注释(默认凌晨 4 点备份)
   # [ -s $WORK_DIR/backup.sh ] && ! grep -q "$WORK_DIR/backup.sh" /etc/crontab && echo "$BACKUP_TIME root bash $WORK_DIR/backup.sh a" >> /etc/crontab
