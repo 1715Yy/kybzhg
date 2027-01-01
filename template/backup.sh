@@ -180,9 +180,9 @@ if [[ "${DASHBOARD_UPDATE}${CLOUDFLARED_UPDATE}${IS_BACKUP}${FORCE_UPDATE}" =~ t
       exit 1
     fi
 
-    # [add 2026-12-19] 清理 7 天前的 online_sessions 历史会话,防止 sqlite.db 只涨不缩
+    # 清空 online_sessions 历史会话,防止 sqlite.db 只涨不缩
     sqlite3 "data/sqlite.db" "DELETE FROM online_sessions;" 2>/dev/null
-    echo "[cleanup] online_sessions older than 7 days deleted"
+    echo "[cleanup] all online_sessions deleted"
 
     # 优化数据库，感谢 longsays 的脚本
     # [fix 2026-06-30] 修复 $? 检查 bug + 验证新库非空再覆盖,防止空库覆盖原库
